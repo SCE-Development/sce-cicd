@@ -733,7 +733,7 @@ def smee_listen():
             elif event == "workflow_run":
                 handle_workflow_run_event(data, target)
                 
-    except websocket.WebSocketConnectionClosedException | OSError:
+    except (websocket.WebSocketConnectionClosedException, OSError):
         # OSError gets raised for stuff like "OSError: [Errno 101] Network is unreachable"
         logger.warning("Smee WebSocket connection closed by the server.")
         result = Smee2ListenResult.SOCKET_CLOSED
