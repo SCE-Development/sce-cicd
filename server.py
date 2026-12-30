@@ -732,7 +732,7 @@ def smee_listen():
                 handle_push_event(data, target)
             elif event == "workflow_run":
                 handle_workflow_run_event(data, target)
-                
+
     except (websocket.WebSocketConnectionClosedException, OSError):
         # OSError gets raised for stuff like "OSError: [Errno 101] Network is unreachable"
         logger.warning("Smee WebSocket connection closed by the server.")
@@ -741,23 +741,26 @@ def smee_listen():
         logger.exception(f"could not connect to smee2 url {SMEE2_URL}")
         result = Smee2ListenResult.SOCKET_COULDNT_CONNECT
     finally:
-        if 'ws' in locals():
+        if "ws" in locals():
             ws.close()
         MetricsHandler.is_websocket_connected.set(0)
     return result
+
+
+def smee_loop():
+    while True:
+        result = smee_listen()
+        if result == Smee2ListenResult.SOCKET_COULDNT_CONNECT:
+            break
+        logger.warning("attempting to connect to socket again")
+        time.sleep(5)
 
 
 if __name__ == "server":
     MetricsHandler.init()
     get_docker_images_disk_usage_bytes()
     start_metrics_pusher()
-    while True:
-        result = smee_listen()
-        if result == Smee2ListenResult.SOCKET_COULDNT_CONNECT:
-            break
-        logger.warning('attempting to connect to socket again')
-        time.sleep(5)
-
+    threading.Thread(target=smee_loop, daemon=True).start()
 
 if __name__ == "__main__":
     uvicorn.run("server:app", port=args.port, reload=True)
